@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>수리나무학원 스마트 학습</title>
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.8/dist/web/static/pretendard.css" />
+    <style>
+        /* 🌳 수리나무학원 전용 컬러 팔레트 */
+        :root {
+            --main-green: #2F855A;
+            --light-green: #48BB78;
+            --bg-color: #F0FDF4;
+            --text-dark: #2D3748;
+            --box-shadow: 0 10px 30px rgba(47, 133, 90, 0.15);
+        }
+
+        body { font-family: 'Pretendard', 'Malgun Gothic', sans-serif; text-align: center; background-color: var(--bg-color); margin: 0; padding: 20px; color: var(--text-dark); }
+        
+        #app-container { max-width: 480px; margin: 0 auto; background: white; border-radius: 24px; box-shadow: var(--box-shadow); overflow: hidden; padding-bottom: 30px;}
+        
+        .app-header { background: linear-gradient(135deg, var(--main-green), var(--light-green)); color: white; padding: 30px 20px; text-align: center; border-bottom-left-radius: 24px; border-bottom-right-radius: 24px; margin-bottom: 25px;}
+        .app-header h1 { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -1px; text-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        .app-header p { margin: 8px 0 0 0; font-size: 15px; font-weight: 500; opacity: 0.9; }
+        .logo-icon { font-size: 40px; margin-bottom: 10px; }
+
+        .nav-container { padding: 0 15px; display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-bottom: 25px; }
+        .menu-btn { flex: 1; min-width: 90px; padding: 14px 10px; cursor: pointer; border: none; border-radius: 12px; background-color: #EDF2F7; color: #4A5568; font-weight: bold; font-size: 15px; transition: all 0.3s ease; box-shadow: 0 2px 5px rgba(0,0,0,0.05);}
+        .menu-btn:hover { background-color: #E2E8F0; transform: translateY(-2px); }
+        .menu-btn.active { background-color: var(--main-green); color: white; box-shadow: 0 4px 10px rgba(47, 133, 90, 0.3); }
+        
+        .section { display: none; padding: 0 20px; animation: fadeIn 0.4s; }
+        .section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes popIn { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        
+        /* 헤더 영역 (문제 번호 & 이동 버튼) */
+        .progress-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .nav-select { background-color: #ffffff; border: 2px solid #E2E8F0; border-radius: 8px; padding: 6px 10px; font-size: 14px; font-weight: 700; color: #2D3748; cursor: pointer; outline: none; }
+        .status-text { font-size: 15px; color: #718096; margin: 0; font-weight: 800; background: #EDF2F7; display: inline-block; padding: 5px 15px; border-radius: 20px;}
+        
+        .word-box { font-size: 2.8rem; font-weight: 900; color: var(--main-green); margin: 10px 0; letter-spacing: -1px; }
+        .korean-meaning { font-size: 20px; color: #C53030; font-weight: bold; margin: 5px 0 25px 0; background-color: #FFF5F5; padding: 15px; border-radius: 12px; word-break: keep-all; border-left: 5px solid #F56565;}
+        
+        /* 📚 1. 품사 구분 전용 스타일 */
+        .pos-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 15px;}
+        .pos-btn { background: white; border: 2px solid #E2E8F0; padding: 16px; border-radius: 15px; font-size: 18px; cursor: pointer; transition: 0.2s; font-weight: bold; color: var(--text-dark); box-shadow: 0 4px 6px rgba(0,0,0,0.05);}
+        .pos-btn:hover { border-color: var(--light-green); background: var(--bg-color); transform: translateY(-2px);}
+        .pos-btn:active { transform: translateY(2px); box-shadow: none;}
+        .pos-correct { background-color: var(--light-green) !important; color: white !important; border-color: var(--light-green) !important; }
+        .pos-wrong { background-color: #E53E3E !important; color: white !important; border-color: #E53E3E !important; animation: shake 0.4s;}
+
+        /* 📚 2. 문법 분석 전용 스타일 */
+        .grammar-container { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-bottom: 30px; background: white; padding: 20px; border-radius: 15px; border: 1px solid #E2E8F0; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+        .grammar-chunk { display: flex; flex-direction: column; align-items: center; border: 2px solid #CBD5E0; border-radius: 10px; overflow: hidden; min-width: 80px; transition: 0.2s; cursor: pointer; background: white;}
+        .grammar-chunk.active { border-color: #3182CE; box-shadow: 0 0 0 3px rgba(49, 130, 206, 0.2); transform: translateY(-3px);}
+        .grammar-chunk.error { border-color: #E53E3E; animation: shake 0.4s; }
+        .grammar-chunk.correct { border-color: var(--light-green); background-color: var(--bg-color); pointer-events: none;}
+        .chunk-text { padding: 12px 15px; font-weight: bold; font-size: 16px; color: var(--text-dark); background: #F7FAFC; border-bottom: 2px dashed #E2E8F0; width: 100%; box-sizing: border-box;}
+        .chunk-answer { padding: 10px; font-size: 14px; font-weight: 800; color: #A0AEC0; width: 100%; box-sizing: border-box; min-height: 40px; display: flex; align-items: center; justify-content: center;}
+        
+        .grammar-choice-btn { background: #EDF2F7; border: none; padding: 12px 10px; border-radius: 10px; font-weight: bold; font-size: 14px; color: #2D3748; cursor: pointer; transition: 0.2s; flex: 1 1 calc(20% - 8px); min-width: 70px;}
+        .grammar-choice-btn:hover { background: #E2E8F0; }
+        .grammar-choice-btn:active { background: #CBD5E0; transform: scale(0.95); }
+        
+        .submit-btn { padding: 14px 20px; margin-top: 10px; background-color: var(--main-green); color: white; border: none; border-radius: 12px; cursor: pointer; font-weight: bold; font-size: 16px; box-shadow: 0 4px 10px rgba(47, 133, 90, 0.3); transition: 0.2s;}
+        .submit-btn:hover { background-color: var(--light-green); }
+
+        @keyframes shake { 0% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-5px); } 100% { transform: translateX(0); } }
+
+        /* 형식 표시 팝업 효과 */
+        .pattern-alert {
+            animation: popIn 0.5s ease-out;
+            background: #FFF5F5;
+            border: 4px dashed #FC8181;
+            padding: 20px;
+            border-radius: 16px;
+            margin: 15px 0;
+            box-shadow: 0 8px 20px rgba(229, 62, 62, 0.2);
+            text-align: center;
+        }
+        .pattern-title { font-size: 20px; color: #C53030; font-weight: 800; margin-bottom: 8px; }
+        .pattern-desc { font-size: 26px; color: #E53E3E; font-weight: 900; word-break: keep-all; line-height: 1.3;}
+        .pattern-next-btn { margin-top: 15px; background-color: #C53030; color: white; border: none; padding: 14px 20px; border-radius: 12px; font-weight: bold; font-size: 18px; cursor: pointer; width: 100%; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: 0.2s; }
+        .pattern-next-btn:active { transform: scale(0.98); background-color: #9B2C2C; }
+
+        /* 📅 학습기록 스타일 */
+        .history-card { background: white; border: 2px solid #E2E8F0; border-radius: 12px; padding: 15px; margin-bottom: 12px; text-align: left; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+        .history-date { font-size: 18px; font-weight: 900; color: var(--main-green); margin-bottom: 10px; border-bottom: 2px solid #E2E8F0; padding-bottom: 8px;}
+        .history-stat { font-size: 15px; color: var(--text-dark); margin: 6px 0; font-weight: bold;}
+        .stamp-excellent { color: #E53E3E; font-weight: 900; font-size: 20px; float: right; transform: rotate(-15deg); border: 3px solid #E53E3E; padding: 4px 10px; border-radius: 10px; opacity: 0.9;}
+        
+        .feedback-text { font-size: 18px; font-weight: bold; margin-top: 15px; min-height: 25px; }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <div class="app-header">
+        <div class="logo-icon">🌳</div>
+        <h1>수리나무학원</h1>
+        <p>문법 마스터: 품사 & 문장성분</p>
+    </div>
+    
+    <div class="nav-container">
+        <button id="nav-word" class="menu-btn active" onclick="showSection('word-section', this)">1. 품사 구분</button>
+        <button id="nav-grammar" class="menu-btn" onclick="showSection('grammar-section', this)">2. 문장 분석</button>
+        <button id="nav-history" class="menu-btn" onclick="showSection('history-section', this); renderHistory();">3. 학습 기록</button>
+    </div>
+
+    <div id="word-section" class="section active">
+        <h3 style="color: var(--main-green); margin-top: 0;">단어의 알맞은 품사를 고르세요!</h3>
+        
+        <div class="progress-header-row">
+            <div class="status-text" id="word-status">문제 1 / 200</div>
+            <select id="word-nav-select" class="nav-select" onchange="jumpToWord(this.value)"></select>
+        </div>
+
+        <div id="word-display" class="word-box">Loading...</div>
+        <div id="word-mean" class="korean-meaning">뜻 로딩중...</div>
+        
+        <div class="pos-grid" id="pos-options">
+            <button class="pos-btn" onclick="checkPos('명사')">명사</button>
+            <button class="pos-btn" onclick="checkPos('대명사')">대명사</button>
+            <button class="pos-btn" onclick="checkPos('동사')">동사</button>
+            <button class="pos-btn" onclick="checkPos('형용사')">형용사</button>
+            <button class="pos-btn" onclick="checkPos('부사')">부사</button>
+            <button class="pos-btn" onclick="checkPos('전치사')">전치사</button>
+            <button class="pos-btn" onclick="checkPos('접속사')">접속사</button>
+            <button class="pos-btn" onclick="checkPos('감탄사')">감탄사</button>
+        </div>
+        <div id="word-feedback" class="feedback-text"></div>
+    </div>
+
+    <div id="grammar-section" class="section">
+        <h3 id="grammar-title" style="color: var(--main-green); margin-top: 0;">1단계: 형태(단어/구/절)를 맞춰보세요!</h3>
+        <div id="grammar-subtitle" style="font-size: 14px; color: #718096; margin-top: 0; margin-bottom: 15px; font-weight:bold;">각 덩어리가 어떤 형태인지 아래 버튼에서 고르세요.</div>
+        
+        <div class="progress-header-row">
+            <div class="status-text" id="grammar-status">문제 1 / 100</div>
+            <select id="grammar-nav-select" class="nav-select" onchange="jumpToGrammar(this.value)"></select>
+        </div>
+
+        <div id="grammar-ko" class="korean-meaning">한글 뜻 로딩중...</div>
+        
+        <div class="grammar-container" id="grammar-chunks"></div>
+
+        <div id="grammar-choices" style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 20px;"></div>
+        
+        <div style="display: flex; gap: 10px;">
+            <button class="submit-btn" style="background-color: #A0AEC0; flex: 0.3;" onclick="resetGrammarSelection()">초기화</button>
+            <button class="submit-btn" style="flex: 0.7;" onclick="checkGrammar()">정답 수동확인</button>
+        </div>
+    </div>
+
+    <div id="history-section" class="section">
+        <h3 style="color: var(--main-green); margin-top:0;">📅 날짜별 학습 기록</h3>
+        <p style="font-size: 14px; color: #718096; margin-bottom: 20px; font-weight:bold;">※ 정답을 맞힌 개수가 폰에 자동 기록됩니다.</p>
+        <div id="history-list"></div>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // 1. 단어 데이터 (8품사 200개 - 배열 압축)
+    // ==========================================
+    const rawWords = [
+        ["time","시간","명사"],["person","사람","명사"],["year","연도","명사"],["way","방법/길","명사"],["day","날/하루","명사"],
+        ["thing","것/사물","명사"],["man","남자/사람","명사"],["world","세계","명사"],["life","삶/생명","명사"],["hand","손","명사"],
+        ["part","부분","명사"],["child","아이","명사"],["eye","눈","명사"],["woman","여자","명사"],["place","장소","명사"],
+        ["work","일/작품","명사"],["week","주","명사"],["case","경우/사건","명사"],["point","요점/점수","명사"],["company","회사","명사"],
+        ["number","숫자","명사"],["group","그룹","명사"],["problem","문제","명사"],["fact","사실","명사"],["student","학생","명사"],
+        ["I","나는","대명사"],["you","너는/너를","대명사"],["he","그는","대명사"],["she","그녀는","대명사"],["it","그것은","대명사"],
+        ["we","우리는","대명사"],["they","그들은","대명사"],["me","나를","대명사"],["him","그를","대명사"],["her","그녀를/그녀의","대명사"],
+        ["us","우리를","대명사"],["them","그들을","대명사"],["what","무엇","대명사"],["who","누구","대명사"],["whom","누구를","대명사"],
+        ["whose","누구의 것","대명사"],["which","어느 것","대명사"],["that","저것/그것","대명사"],["this","이것","대명사"],["these","이것들","대명사"],
+        ["those","저것들","대명사"],["someone","누군가","대명사"],["anybody","누구든지","대명사"],["everything","모든 것","대명사"],["nothing","아무것도 (~아니다)","대명사"],
+        ["be","~이다/있다","동사"],["have","가지다","동사"],["do","하다","동사"],["say","말하다","동사"],["get","얻다/되다","동사"],
+        ["make","만들다","동사"],["go","가다","동사"],["know","알다","동사"],["take","가져가다/취하다","동사"],["see","보다","동사"],
+        ["come","오다","동사"],["think","생각하다","동사"],["look","보다/보이다","동사"],["want","원하다","동사"],["give","주다","동사"],
+        ["use","사용하다","동사"],["find","찾다","동사"],["tell","말하다/알려주다","동사"],["ask","묻다/요구하다","동사"],["work","일하다","동사"],
+        ["seem","~처럼 보이다","동사"],["feel","느끼다","동사"],["try","시도하다","동사"],["leave","떠나다/남기다","동사"],["call","부르다/전화하다","동사"],
+        ["good","좋은","형용사"],["new","새로운","형용사"],["first","첫번째의","형용사"],["last","마지막의/지난","형용사"],["long","긴","형용사"],
+        ["great","훌륭한","형용사"],["little","작은/적은","형용사"],["own","자신의","형용사"],["other","다른","형용사"],["old","오래된/나이든","형용사"],
+        ["right","옳은/오른쪽의","형용사"],["big","큰","형용사"],["high","높은","형용사"],["different","다른","형용사"],["small","작은","형용사"],
+        ["large","거대한","형용사"],["next","다음의","형용사"],["early","이른","형용사"],["young","어린/젊은","형용사"],["important","중요한","형용사"],
+        ["few","거의 없는","형용사"],["public","공공의","형용사"],["bad","나쁜","형용사"],["same","같은","형용사"],["able","할 수 있는","형용사"],
+        ["up","위로","부사"],["so","그래서/너무","부사"],["out","밖으로","부사"],["just","단지/방금","부사"],["now","지금","부사"],
+        ["how","어떻게/얼마나","부사"],["then","그때/그러면","부사"],["more","더 많이","부사"],["also","또한","부사"],["here","여기에","부사"],
+        ["well","잘","부사"],["only","오직/단지","부사"],["very","매우","부사"],["even","심지어","부사"],["back","뒤로/다시","부사"],
+        ["there","거기에","부사"],["down","아래로","부사"],["still","여전히","부사"],["in","안으로","부사"],["as","만큼","부사"],
+        ["too","너무/또한","부사"],["when","언제","부사"],["never","결코 ~않다","부사"],["really","정말로","부사"],["most","가장 많이","부사"],
+        ["of","~의","전치사"],["in","~안에","전치사"],["to","~로/~에게","전치사"],["for","~을 위해","전치사"],["with","~와 함께","전치사"],
+        ["on","~위에","전치사"],["at","~에(장소/시간)","전치사"],["from","~로부터","전치사"],["by","~에 의해/~옆에","전치사"],["about","~에 대하여","전치사"],
+        ["as","~로서","전치사"],["into","~안으로","전치사"],["like","~처럼","전치사"],["through","~을 통하여","전치사"],["after","~후에","전치사"],
+        ["over","~너머로","전치사"],["between","~사이에","전치사"],["out","~밖으로","전치사"],["against","~에 반대하여","전치사"],["during","~동안","전치사"],
+        ["without","~없이","전치사"],["before","~전에","전치사"],["under","~아래에","전치사"],["around","~주변에","전치사"],["among","~들 사이에","전치사"],
+        ["and","그리고","접속사"],["but","그러나","접속사"],["or","또는","접속사"],["so","그래서","접속사"],["because","왜냐하면","접속사"],
+        ["although","비록 ~일지라도","접속사"],["if","만약 ~라면","접속사"],["unless","만약 ~하지 않으면","접속사"],["since","~이후로/때문에","접속사"],["while","~하는 동안에","접속사"],
+        ["whereas","반면에","접속사"],["until","~할 때까지","접속사"],["whether","~인지 아닌지","접속사"],["after","~한 후에","접속사"],["before","~하기 전에","접속사"],
+        ["as","~할 때/때문에","접속사"],["once","일단 ~하면","접속사"],["though","비록 ~이지만","접속사"],["till","~할 때까지","접속사"],["yet","그러나","접속사"],
+        ["both","A와 B 둘 다 (both A and B)","접속사"],["either","A나 B (either A or B)","접속사"],["neither","둘 다 아닌 (neither A nor B)","접속사"],["nor","~도 아니다","접속사"],["for","왜냐하면","접속사"],
+        ["oh","오/아","감탄사"],["wow","와우","감탄사"],["oops","앗/이런","감탄사"],["ouch","아얏","감탄사"],["hey","이봐/야","감탄사"],
+        ["ah","아","감탄사"],["alas","슬프도다","감탄사"],["yay","야호","감탄사"],["yikes","이런/깜짝이야","감탄사"],["hooray","만세","감탄사"],
+        ["phew","휴","감탄사"],["ew","윽(징그러워)","감탄사"],["uh","어..","감탄사"],["um","음..","감탄사"],["well","글쎄","감탄사"],
+        ["gosh","이런/맙소사","감탄사"],["gee","야아/와","감탄사"],["damn","제기랄","감탄사"],["bravo","브라보/잘한다","감탄사"],["bingo","빙고/맞았어","감탄사"],
+        ["huh","흥/응?","감탄사"],["hmm","흠..","감탄사"],["aha","아하","감탄사"],["aww","오우(귀여울때)","감탄사"],["yuck","우엑","감탄사"]
+    ];
+    let wordList = rawWords.map(w => ({ en: w[0], ko: w[1], pos: w[2] }));
+    wordList = wordList.sort(() => Math.random() - 0.5); 
+
+    let currentWordIdx = 0;
+
+    // ==========================================
+    // 2. 문법 분석 데이터 (1~5형식 총 100문장, 패턴 추가)
+    // ==========================================
+    const rawGrammar = [
+        // 1형식 (0~19)
+        ["나는 빨리 달린다.", [["I","대명사","주어"],["run","동사","서술어"],["fast","부사(구)","수식어"]]],
+        ["새들이 하늘에서 노래한다.", [["Birds","명사(구)","주어"],["sing","동사","서술어"],["in the sky","전치사구","수식어"]]],
+        ["태양은 밝게 빛난다.", [["The sun","명사(구)","주어"],["shines","동사","서술어"],["brightly","부사(구)","수식어"]]],
+        ["그는 일찍 일어난다.", [["He","대명사","주어"],["gets up","동사","서술어"],["early","부사(구)","수식어"]]],
+        ["우리는 공원에 갔다.", [["We","대명사","주어"],["went","동사","서술어"],["to the park","전치사구","수식어"]]],
+        ["눈이 내린다.", [["It","대명사","주어"],["snows","동사","서술어"]]],
+        ["아기가 침대에서 잔다.", [["The baby","명사(구)","주어"],["sleeps","동사","서술어"],["in the bed","전치사구","수식어"]]],
+        ["그들은 어제 도착했다.", [["They","대명사","주어"],["arrived","동사","서술어"],["yesterday","부사(구)","수식어"]]],
+        ["물고기는 바다에서 산다.", [["Fish","명사(구)","주어"],["live","동사","서술어"],["in the sea","전치사구","수식어"]]],
+        ["그녀는 크게 웃었다.", [["She","대명사","주어"],["laughed","동사","서술어"],["loudly","부사(구)","수식어"]]],
+        ["사고가 밤에 발생했다.", [["The accident","명사(구)","주어"],["happened","동사","서술어"],["at night","전치사구","수식어"]]],
+        ["바람이 강하게 분다.", [["The wind","명사(구)","주어"],["blows","동사","서술어"],["strongly","부사(구)","수식어"]]],
+        ["비행기가 날아간다.", [["The airplane","명사(구)","주어"],["flies","동사","서술어"]]],
+        ["나는 매일 아침 수영한다.", [["I","대명사","주어"],["swim","동사","서술어"],["every morning","부사(구)","수식어"]]],
+        ["개들이 밖에서 짖는다.", [["Dogs","명사(구)","주어"],["bark","동사","서술어"],["outside","부사(구)","수식어"]]],
+        ["내 친구가 여기에 왔다.", [["My friend","명사(구)","주어"],["came","동사","서술어"],["here","부사(구)","수식어"]]],
+        ["꽃들이 봄에 핀다.", [["Flowers","명사(구)","주어"],["bloom","동사","서술어"],["in spring","전치사구","수식어"]]],
+        ["시간이 빨리 지나간다.", [["Time","명사(구)","주어"],["goes by","동사","서술어"],["quickly","부사(구)","수식어"]]],
+        ["그는 방으로 걸어 들어갔다.", [["He","대명사","주어"],["walked","동사","서술어"],["into the room","전치사구","수식어"]]],
+        ["우리는 벤치에 앉았다.", [["We","대명사","주어"],["sat","동사","서술어"],["on the bench","전치사구","수식어"]]],
+        // 2형식 (20~39)
+        ["나는 학생이다.", [["I","대명사","주어"],["am","동사","서술어"],["a student","명사(구)","보어"]]],
+        ["그녀는 예쁘다.", [["She","대명사","주어"],["is","동사","서술어"],["pretty","형용사(구)","보어"]]],
+        ["이 수프는 맛있는 냄새가 난다.", [["This soup","명사(구)","주어"],["smells","동사","서술어"],["delicious","형용사(구)","보어"]]],
+        ["그는 의사가 되었다.", [["He","대명사","주어"],["became","동사","서술어"],["a doctor","명사(구)","보어"]]],
+        ["날씨가 추워졌다.", [["The weather","명사(구)","주어"],["got","동사","서술어"],["cold","형용사(구)","보어"]]],
+        ["그 이야기는 사실인 것 같다.", [["The story","명사(구)","주어"],["sounds","동사","서술어"],["true","형용사(구)","보어"]]],
+        ["그들은 피곤해 보인다.", [["They","대명사","주어"],["look","동사","서술어"],["tired","형용사(구)","보어"]]],
+        ["나뭇잎들이 빨갛게 변했다.", [["The leaves","명사(구)","주어"],["turned","동사","서술어"],["red","형용사(구)","보어"]]],
+        ["그 약은 쓴 맛이 난다.", [["The medicine","명사(구)","주어"],["tastes","동사","서술어"],["bitter","형용사(구)","보어"]]],
+        ["내 꿈은 선생님이 되는 것이다.", [["My dream","명사(구)","주어"],["is","동사","서술어"],["to be a teacher","to부정사구","보어"]]],
+        ["그녀의 취미는 책을 읽는 것이다.", [["Her hobby","명사(구)","주어"],["is","동사","서술어"],["reading books","동명사구","보어"]]],
+        ["이것은 내 가방이다.", [["This","대명사","주어"],["is","동사","서술어"],["my bag","명사(구)","보어"]]],
+        ["그는 매우 친절하다.", [["He","대명사","주어"],["is","동사","서술어"],["very kind","형용사(구)","보어"]]],
+        ["그 표면은 부드럽게 느껴진다.", [["The surface","명사(구)","주어"],["feels","동사","서술어"],["smooth","형용사(구)","보어"]]],
+        ["너는 행복해 보인다.", [["You","대명사","주어"],["seem","동사","서술어"],["happy","형용사(구)","보어"]]],
+        ["그 문제는 어려워 보였다.", [["The problem","명사(구)","주어"],["appeared","동사","서술어"],["difficult","형용사(구)","보어"]]],
+        ["나는 건강을 유지한다.", [["I","대명사","주어"],["stay","동사","서술어"],["healthy","형용사(구)","보어"]]],
+        ["우리는 조용히 있었다.", [["We","대명사","주어"],["kept","동사","서술어"],["silent","형용사(구)","보어"]]],
+        ["저 남자는 나의 삼촌이다.", [["That man","명사(구)","주어"],["is","동사","서술어"],["my uncle","명사(구)","보어"]]],
+        ["그 음악은 시끄럽게 들린다.", [["The music","명사(구)","주어"],["sounds","동사","서술어"],["noisy","형용사(구)","보어"]]],
+        // 3형식 (40~59)
+        ["나는 너를 사랑해.", [["I","대명사","주어"],["love","동사","서술어"],["you","대명사","목적어"]]],
+        ["그는 집을 지었다.", [["He","대명사","주어"],["built","동사","서술어"],["a house","명사(구)","목적어"]]],
+        ["우리는 축구를 한다.", [["We","대명사","주어"],["play","동사","서술어"],["soccer","명사(구)","목적어"]]],
+        ["그녀는 피자를 원한다.", [["She","대명사","주어"],["wants","동사","서술어"],["pizza","명사(구)","목적어"]]],
+        ["나는 영어를 공부한다.", [["I","대명사","주어"],["study","동사","서술어"],["English","명사(구)","목적어"]]],
+        ["그들은 영화를 보았다.", [["They","대명사","주어"],["watched","동사","서술어"],["a movie","명사(구)","목적어"]]],
+        ["너는 컴퓨터를 가지고 있니?", [["Do you","대명사","주어"],["have","동사","서술어"],["a computer","명사(구)","목적어"]]],
+        ["나는 책 읽는 것을 즐긴다.", [["I","대명사","주어"],["enjoy","동사","서술어"],["reading books","동명사구","목적어"]]],
+        ["그녀는 집에 가는 것을 결정했다.", [["She","대명사","주어"],["decided","동사","서술어"],["to go home","to부정사구","목적어"]]],
+        ["그 소년은 창문을 깼다.", [["The boy","명사(구)","주어"],["broke","동사","서술어"],["the window","명사(구)","목적어"]]],
+        ["우리는 점심을 먹었다.", [["We","대명사","주어"],["ate","동사","서술어"],["lunch","명사(구)","목적어"]]],
+        ["나는 내 가방을 찾았다.", [["I","대명사","주어"],["found","동사","서술어"],["my bag","명사(구)","목적어"]]],
+        ["그는 노래를 부른다.", [["He","대명사","주어"],["sings","동사","서술어"],["a song","명사(구)","목적어"]]],
+        ["나는 네가 올 것이라고 믿어.", [["I","대명사","주어"],["believe","동사","서술어"],["that you will come","접속사절","목적어"]]],
+        ["그녀는 자전거를 샀다.", [["She","대명사","주어"],["bought","동사","서술어"],["a bike","명사(구)","목적어"]]],
+        ["너는 그 사실을 아니?", [["Do you","대명사","주어"],["know","동사","서술어"],["the fact","명사(구)","목적어"]]],
+        ["나는 수영하는 것을 좋아해.", [["I","대명사","주어"],["like","동사","서술어"],["to swim","to부정사구","목적어"]]],
+        ["그들은 그 문제를 풀었다.", [["They","대명사","주어"],["solved","동사","서술어"],["the problem","명사(구)","목적어"]]],
+        ["나는 문을 열었다.", [["I","대명사","주어"],["opened","동사","서술어"],["the door","명사(구)","목적어"]]],
+        ["그가 편지를 썼다.", [["He","대명사","주어"],["wrote","동사","서술어"],["a letter","명사(구)","목적어"]]],
+        // 4형식 (60~79)
+        ["그는 나에게 책을 주었다.", [["He","대명사","주어"],["gave","동사","서술어"],["me","대명사","목적어"],["a book","명사(구)","목적어"]]],
+        ["그녀는 우리에게 영어를 가르친다.", [["She","대명사","주어"],["teaches","동사","서술어"],["us","대명사","목적어"],["English","명사(구)","목적어"]]],
+        ["나는 그에게 선물을 사주었다.", [["I","대명사","주어"],["bought","동사","서술어"],["him","대명사","목적어"],["a gift","명사(구)","목적어"]]],
+        ["어머니가 나에게 쿠키를 만들어 주셨다.", [["Mother","명사(구)","주어"],["made","동사","서술어"],["me","대명사","목적어"],["cookies","명사(구)","목적어"]]],
+        ["그는 그녀에게 편지를 보냈다.", [["He","대명사","주어"],["sent","동사","서술어"],["her","대명사","목적어"],["a letter","명사(구)","목적어"]]],
+        ["나에게 진실을 말해줘.", [["You(생략)","대명사","주어"],["Tell","동사","서술어"],["me","대명사","목적어"],["the truth","명사(구)","목적어"]]],
+        ["그들은 나에게 질문을 했다.", [["They","대명사","주어"],["asked","동사","서술어"],["me","대명사","목적어"],["a question","명사(구)","목적어"]]],
+        ["그녀는 나에게 사진을 보여주었다.", [["She","대명사","주어"],["showed","동사","서술어"],["me","대명사","목적어"],["a picture","명사(구)","목적어"]]],
+        ["아빠가 나에게 자전거를 사주셨다.", [["Dad","명사(구)","주어"],["bought","동사","서술어"],["me","대명사","목적어"],["a bike","명사(구)","목적어"]]],
+        ["나는 그녀에게 약간의 돈을 빌려주었다.", [["I","대명사","주어"],["lent","동사","서술어"],["her","대명사","목적어"],["some money","명사(구)","목적어"]]],
+        ["나에게 물 한 잔 가져다 줄래?", [["Can you","대명사","주어"],["bring","동사","서술어"],["me","대명사","목적어"],["a glass of water","명사(구)","목적어"]]],
+        ["선생님이 우리에게 숙제를 내주셨다.", [["The teacher","명사(구)","주어"],["gave","동사","서술어"],["us","대명사","목적어"],["homework","명사(구)","목적어"]]],
+        ["그는 나에게 일자리를 제안했다.", [["He","대명사","주어"],["offered","동사","서술어"],["me","대명사","목적어"],["a job","명사(구)","목적어"]]],
+        ["나에게 길을 알려주시겠어요?", [["Could you","대명사","주어"],["show","동사","서술어"],["me","대명사","목적어"],["the way","명사(구)","목적어"]]],
+        ["그녀는 그에게 이야기를 해줬다.", [["She","대명사","주어"],["told","동사","서술어"],["him","대명사","목적어"],["a story","명사(구)","목적어"]]],
+        ["나는 내 친구에게 이메일을 보냈다.", [["I","대명사","주어"],["sent","동사","서술어"],["my friend","명사(구)","목적어"],["an email","명사(구)","목적어"]]],
+        ["그는 나에게 티켓을 구해다 주었다.", [["He","대명사","주어"],["got","동사","서술어"],["me","대명사","목적어"],["a ticket","명사(구)","목적어"]]],
+        ["우리는 그에게 기회를 주었다.", [["We","대명사","주어"],["gave","동사","서술어"],["him","대명사","목적어"],["a chance","명사(구)","목적어"]]],
+        ["엄마가 나에게 새 셔츠를 사주셨다.", [["Mom","명사(구)","주어"],["bought","동사","서술어"],["me","대명사","목적어"],["a new shirt","명사(구)","목적어"]]],
+        ["그는 나에게 그의 차를 보여주었다.", [["He","대명사","주어"],["showed","동사","서술어"],["me","대명사","목적어"],["his car","명사(구)","목적어"]]],
+        // 5형식 (80~99)
+        ["그들은 나를 천재라고 부른다.", [["They","대명사","주어"],["call","동사","서술어"],["me","대명사","목적어"],["a genius","명사(구)","보어"]]],
+        ["우리는 그를 의장으로 선출했다.", [["We","대명사","주어"],["elected","동사","서술어"],["him","대명사","목적어"],["chairman","명사(구)","보어"]]],
+        ["그 소식이 나를 행복하게 만들었다.", [["The news","명사(구)","주어"],["made","동사","서술어"],["me","대명사","목적어"],["happy","형용사(구)","보어"]]],
+        ["나는 방을 깨끗하게 유지한다.", [["I","대명사","주어"],["keep","동사","서술어"],["my room","명사(구)","목적어"],["clean","형용사(구)","보어"]]],
+        ["나는 그가 똑똑하다는 것을 알았다.", [["I","대명사","주어"],["found","동사","서술어"],["him","대명사","목적어"],["smart","형용사(구)","보어"]]],
+        ["엄마는 내가 공부하도록 하셨다(시켰다).", [["Mom","명사(구)","주어"],["made","동사","서술어"],["me","대명사","목적어"],["study","to부정사구(원형)","보어"]]],
+        ["나는 그녀가 노래하는 것을 들었다.", [["I","대명사","주어"],["heard","동사","서술어"],["her","대명사","목적어"],["singing","분사구","보어"]]],
+        ["그는 개가 짖는 것을 보았다.", [["He","대명사","주어"],["saw","동사","서술어"],["a dog","명사(구)","목적어"],["barking","분사구","보어"]]],
+        ["나는 그에게 창문을 열라고 부탁했다.", [["I","대명사","주어"],["asked","동사","서술어"],["him","대명사","목적어"],["to open the window","to부정사구","보어"]]],
+        ["그녀는 내가 집에 가도록 허락했다.", [["She","대명사","주어"],["allowed","동사","서술어"],["me","대명사","목적어"],["to go home","to부정사구","보어"]]],
+        ["나는 내 차가 고쳐지게 했다.", [["I","대명사","주어"],["had","동사","서술어"],["my car","명사(구)","목적어"],["fixed","분사구","보어"]]],
+        ["우리는 그를 존이라고 부른다.", [["We","대명사","주어"],["call","동사","서술어"],["him","대명사","목적어"],["John","명사(구)","보어"]]],
+        ["이 코트는 나를 따뜻하게 해준다.", [["This coat","명사(구)","주어"],["keeps","동사","서술어"],["me","대명사","목적어"],["warm","형용사(구)","보어"]]],
+        ["나는 상자가 비어있는 것을 발견했다.", [["I","대명사","주어"],["found","동사","서술어"],["the box","명사(구)","목적어"],["empty","형용사(구)","보어"]]],
+        ["그는 내가 숙제를 하도록 도왔다.", [["He","대명사","주어"],["helped","동사","서술어"],["me","대명사","목적어"],["do my homework","to부정사구(원형)","보어"]]],
+        ["나는 누군가 내 이름을 부르는 것을 들었다.", [["I","대명사","주어"],["heard","동사","서술어"],["someone","대명사","목적어"],["call my name","to부정사구(원형)","보어"]]],
+        ["나는 벽이 하얗게 칠해진 것을 보았다.", [["I","대명사","주어"],["saw","동사","서술어"],["the wall","명사(구)","목적어"],["painted white","분사구","보어"]]],
+        ["너는 내가 의사라고 생각하니?", [["Do you","대명사","주어"],["consider","동사","서술어"],["me","대명사","목적어"],["a doctor","명사(구)","보어"]]],
+        ["그 책은 나를 지루하게 만들었다.", [["The book","명사(구)","주어"],["made","동사","서술어"],["me","대명사","목적어"],["bored","분사구(형용사)","보어"]]],
+        ["나는 그가 달리는 것을 지켜보았다.", [["I","대명사","주어"],["watched","동사","서술어"],["him","대명사","목적어"],["run","to부정사구(원형)","보어"]]]
+    ];
+
+    // 형식 명칭 매핑
+    const patternLabels = [
+        "1형식 (주어 + 동사 + [수식어])",
+        "2형식 (주어 + 동사 + 주격보어)",
+        "3형식 (주어 + 동사 + 목적어)",
+        "4형식 (주어 + 동사 + 간접목적어 + 직접목적어)",
+        "5형식 (주어 + 동사 + 목적어 + 목적격보어)"
+    ];
+
+    // 골고루 섞기: 1형식 -> 2형식 -> 3형식 -> 4형식 -> 5형식 반복 교차 배치
+    let mixedGrammar = [];
+    for(let i = 0; i < 20; i++) {
+        mixedGrammar.push({ ko: rawGrammar[i][0], chunks: rawGrammar[i][1], pattern: patternLabels[0] });      
+        mixedGrammar.push({ ko: rawGrammar[i + 20][0], chunks: rawGrammar[i + 20][1], pattern: patternLabels[1] }); 
+        mixedGrammar.push({ ko: rawGrammar[i + 40][0], chunks: rawGrammar[i + 40][1], pattern: patternLabels[2] }); 
+        mixedGrammar.push({ ko: rawGrammar[i + 60][0], chunks: rawGrammar[i + 60][1], pattern: patternLabels[3] }); 
+        mixedGrammar.push({ ko: rawGrammar[i + 80][0], chunks: rawGrammar[i + 80][1], pattern: patternLabels[4] }); 
+    }
+
+    let parsedGrammarList = mixedGrammar.map(g => ({
+        ko: g.ko,
+        pattern: g.pattern,
+        chunks: g.chunks.map(c => ({ text: c[0], pos: c[1], role: c[2] }))
+    }));
+
+    let currentGrammarIdx = 0;
+    let grammarStage = 1; 
+    let activeChunkIdx = 0;
+    let grammarUserAnswers = [];
+
+    const posOptions = ["명사(구)", "대명사", "동사", "형용사(구)", "부사(구)", "전치사구", "접속사절", "to부정사구", "to부정사구(원형)", "동명사구", "분사구", "분사구(형용사)"];
+    const roleOptions = ["주어", "서술어", "목적어", "보어", "수식어"];
+
+    // ==========================================
+    // 공통 로직
+    // ==========================================
+    function getTodayKey() {
+        const today = new Date();
+        return `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+    }
+
+    function recordProgress(type) {
+        const dateKey = getTodayKey();
+        let history = JSON.parse(localStorage.getItem('surinamu_v2_history')) || {};
+        if (!history[dateKey]) { history[dateKey] = { word: 0, grammar: 0 }; }
+        history[dateKey][type]++;
+        localStorage.setItem('surinamu_v2_history', JSON.stringify(history));
+    }
+
+    function renderHistory() {
+        const historyList = document.getElementById('history-list');
+        historyList.innerHTML = '';
+        let history = JSON.parse(localStorage.getItem('surinamu_v2_history')) || {};
+        const dates = Object.keys(history).sort((a, b) => new Date(b) - new Date(a));
+        
+        if(dates.length === 0) {
+            historyList.innerHTML = '<p style="color:#A0AEC0; font-weight:bold; margin-top:30px;">아직 학습 기록이 없습니다.<br>학습을 시작해보세요!</p>';
+            return;
+        }
+
+        dates.forEach(date => {
+            const data = history[date];
+            const total = data.word + data.grammar;
+            let stamp = total >= 100 ? '<span class="stamp-excellent">참 잘했어요!</span>' : ''; 
+            const displayDate = date.replace(/-/g, '. ');
+            
+            const card = document.createElement('div');
+            card.className = 'history-card';
+            card.innerHTML = `
+                <div class="history-date">${displayDate} ${stamp}</div>
+                <div class="history-stat">📝 품사 구분: <span style="color:#3182ce;">${data.word}문제</span> 완료</div>
+                <div class="history-stat">✅ 문장 분석: <span style="color:#3182ce;">${data.grammar}문제</span> 완료</div>
+            `;
+            historyList.appendChild(card);
+        });
+    }
+
+    function showSection(sectionId, btnElement) {
+        document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.menu-btn').forEach(el => el.classList.remove('active'));
+        document.getElementById(sectionId).classList.add('active');
+        if(btnElement) btnElement.classList.add('active');
+    }
+
+    // 번호 이동 드롭다운 초기화
+    function initNavSelects() {
+        const wordSelect = document.getElementById('word-nav-select');
+        wordSelect.innerHTML = '';
+        for (let i = 0; i < wordList.length; i++) {
+            const option = document.createElement('option');
+            option.value = i;
+            option.textContent = `${i + 1}번 문제로 이동`;
+            wordSelect.appendChild(option);
+        }
+
+        const grammarSelect = document.getElementById('grammar-nav-select');
+        grammarSelect.innerHTML = '';
+        for (let i = 0; i < parsedGrammarList.length; i++) {
+            const option = document.createElement('option');
+            option.value = i;
+            option.textContent = `${i + 1}번 문제로 이동`;
+            grammarSelect.appendChild(option);
+        }
+    }
+
+    // ==========================================
+    // 탭 1: 품사 구분
+    // ==========================================
+    function jumpToWord(index) {
+        currentWordIdx = parseInt(index);
+        loadWord();
+    }
+
+    function loadWord() { 
+        if(currentWordIdx >= wordList.length) {
+            alert("200개 단어 학습을 모두 완료했습니다! 대단해요 🎉");
+            return;
+        }
+        const currentQ = wordList[currentWordIdx];
+        document.getElementById('word-status').innerText = `문제 ${currentWordIdx + 1} / ${wordList.length}`;
+        document.getElementById('word-nav-select').value = currentWordIdx; 
+        document.getElementById('word-display').innerText = currentQ.en;
+        document.getElementById('word-mean').innerText = currentQ.ko;
+        
+        const feedback = document.getElementById('word-feedback');
+        feedback.innerText = '';
+        
+        document.querySelectorAll('.pos-btn').forEach(btn => {
+            btn.classList.remove('pos-correct', 'pos-wrong');
+            btn.disabled = false;
+        });
+    }
+
+    function checkPos(selectedPos) {
+        const currentQ = wordList[currentWordIdx];
+        const buttons = document.querySelectorAll('.pos-btn');
+        const feedback = document.getElementById('word-feedback');
+
+        let clickedBtn;
+        buttons.forEach(btn => { if(btn.innerText === selectedPos) clickedBtn = btn; });
+
+        if(selectedPos === currentQ.pos) {
+            clickedBtn.classList.add('pos-correct');
+            feedback.innerHTML = `<span style="color:var(--main-green);">정답입니다! 🎉</span>`;
+            recordProgress('word');
+            
+            buttons.forEach(btn => btn.disabled = true);
+            
+            setTimeout(() => {
+                currentWordIdx++;
+                loadWord();
+            }, 800);
+        } else {
+            clickedBtn.classList.add('pos-wrong');
+            feedback.innerHTML = `<span style="color:#E53E3E;">틀렸습니다. 다시 시도해보세요! 🤔</span>`;
+            setTimeout(() => clickedBtn.classList.remove('pos-wrong'), 500);
+        }
+    }
+
+    // ==========================================
+    // 탭 2: 문법 분석
+    // ==========================================
+    function jumpToGrammar(index) {
+        currentGrammarIdx = parseInt(index);
+        grammarStage = 1;
+        loadGrammar();
+    }
+
+    function loadGrammar() {
+        if(parsedGrammarList.length === 0) return;
+        
+        const currentQ = parsedGrammarList[currentGrammarIdx];
+        
+        document.getElementById('grammar-status').innerText = `문제 ${currentGrammarIdx + 1} / ${parsedGrammarList.length}`;
+        document.getElementById('grammar-nav-select').value = currentGrammarIdx;
+        document.getElementById('grammar-ko').innerText = currentQ.ko;
+        
+        const titleEl = document.getElementById('grammar-title');
+        const subTitleEl = document.getElementById('grammar-subtitle');
+        if (grammarStage === 1) {
+            titleEl.innerText = "1단계: 형태(단어/구/절)를 맞춰보세요!";
+            titleEl.style.color = "var(--main-green)";
+            subTitleEl.innerHTML = "각 덩어리가 어떤 형태인지 아래 버튼에서 고르세요.";
+        } else {
+            titleEl.innerText = "2단계: 문장성분을 맞춰보세요!";
+            titleEl.style.color = "#805AD5";
+            subTitleEl.innerHTML = "각 덩어리가 문장에서 어떤 역할(성분)을 하는지 고르세요.";
+        }
+        
+        const chunksContainer = document.getElementById('grammar-chunks');
+        chunksContainer.innerHTML = '';
+        grammarUserAnswers = new Array(currentQ.chunks.length).fill(null);
+        activeChunkIdx = 0;
+
+        currentQ.chunks.forEach((chunk, idx) => {
+            const chunkEl = document.createElement('div');
+            chunkEl.className = `grammar-chunk ${idx === 0 ? 'active' : ''}`;
+            chunkEl.onclick = () => selectChunk(idx);
+            
+            chunkEl.innerHTML = `
+                <div class="chunk-text">${chunk.text}</div>
+                <div class="chunk-answer" id="chunk-ans-${idx}">?</div>
+            `;
+            chunksContainer.appendChild(chunkEl);
+        });
+
+        const choicesContainer = document.getElementById('grammar-choices');
+        choicesContainer.innerHTML = '';
+        const currentOptions = grammarStage === 1 ? posOptions : roleOptions;
+        
+        currentOptions.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'grammar-choice-btn';
+            btn.innerText = opt;
+            btn.onclick = () => assignGrammarAnswer(opt);
+            choicesContainer.appendChild(btn);
+        });
+    }
+
+    function selectChunk(idx) {
+        document.querySelectorAll('.grammar-chunk').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.grammar-chunk')[idx].classList.add('active');
+        activeChunkIdx = idx;
+    }
+
+    function assignGrammarAnswer(ans) {
+        grammarUserAnswers[activeChunkIdx] = ans;
+        const ansDiv = document.getElementById(`chunk-ans-${activeChunkIdx}`);
+        ansDiv.innerText = ans;
+        ansDiv.style.color = grammarStage === 1 ? 'var(--main-green)' : '#805AD5';
+
+        // 1. 다음 빈 칸 찾기
+        let nextIdx = activeChunkIdx + 1;
+        let nextEmptyIdx = grammarUserAnswers.indexOf(null);
+
+        if (nextIdx < grammarUserAnswers.length && grammarUserAnswers[nextIdx] === null) {
+            selectChunk(nextIdx);
+        } else if (nextEmptyIdx !== -1) {
+            selectChunk(nextEmptyIdx);
+        }
+
+        // 2. 모든 칸이 채워지면 자동 검사
+        if (!grammarUserAnswers.includes(null)) {
+            setTimeout(checkGrammar, 200); 
+        }
+    }
+
+    function resetGrammarSelection() {
+        grammarUserAnswers.fill(null);
+        document.querySelectorAll('.chunk-answer').forEach(el => {
+            el.innerText = '?';
+            el.style.color = '#A0AEC0';
+        });
+        document.querySelectorAll('.grammar-chunk').forEach(el => { el.classList.remove('correct', 'error'); });
+        
+        const subTitleEl = document.getElementById('grammar-subtitle');
+        if (grammarStage === 1) {
+            subTitleEl.innerHTML = "각 덩어리가 어떤 형태인지 아래 버튼에서 고르세요.";
+        } else {
+            subTitleEl.innerHTML = "각 덩어리가 문장에서 어떤 역할(성분)을 하는지 고르세요.";
+        }
+        selectChunk(0);
+    }
+
+    function checkGrammar() {
+        if (grammarUserAnswers.includes(null)) {
+            alert('모든 블록의 정답을 선택해주세요!');
+            return;
+        }
+
+        const currentQ = parsedGrammarList[currentGrammarIdx];
+        let allCorrect = true;
+
+        currentQ.chunks.forEach((chunk, idx) => {
+            const correctAns = grammarStage === 1 ? chunk.pos : chunk.role;
+            const chunkEl = document.querySelectorAll('.grammar-chunk')[idx];
+
+            if (grammarUserAnswers[idx] !== correctAns) {
+                allCorrect = false;
+                chunkEl.classList.add('error');
+                setTimeout(() => chunkEl.classList.remove('error'), 800);
+            } else {
+                chunkEl.classList.remove('error');
+                chunkEl.classList.add('correct');
+            }
+        });
+
+        if (allCorrect) {
+            const subTitleEl = document.getElementById('grammar-subtitle');
+            
+            if (grammarStage === 1) {
+                // 1단계 통과 시 1초 뒤 2단계 전환
+                subTitleEl.innerHTML = `<span style="color:var(--main-green); font-weight:800;">🎉 완벽합니다! 바로 다음 단계로 넘어갑니다.</span>`;
+                setTimeout(() => {
+                    grammarStage = 2;
+                    loadGrammar();
+                }, 1000); 
+            } else {
+                // 2단계 통과 시 크고 화려한 팝업과 함께 수동 다음 버튼 표시
+                subTitleEl.innerHTML = `
+                    <div class="pattern-alert">
+                        <div class="pattern-title">🎉 완벽하게 분석했습니다!</div>
+                        <div class="pattern-desc">${currentQ.pattern}</div>
+                        <button class="pattern-next-btn" onclick="nextGrammarQuestion()">다음 문제로 넘어가기 ➔</button>
+                    </div>
+                `;
+                
+                recordProgress('grammar'); 
+                grammarStage = 1;
+                // 이전 자동 타이머 로직 제거 완료
+            }
+        } else {
+            // 오답 처리
+            const firstErrorIdx = grammarUserAnswers.findIndex((ans, idx) => ans !== (grammarStage === 1 ? currentQ.chunks[idx].pos : currentQ.chunks[idx].role));
+            if(firstErrorIdx !== -1) {
+                grammarUserAnswers[firstErrorIdx] = null;
+                document.getElementById(`chunk-ans-${firstErrorIdx}`).innerText = '?';
+                selectChunk(firstErrorIdx);
+            }
+        }
+    }
+
+    function nextGrammarQuestion() {
+        if (currentGrammarIdx + 1 < parsedGrammarList.length) {
+            currentGrammarIdx++;
+            loadGrammar();
+        } else {
+            alert("100개의 문법 분석 학습을 모두 완료했습니다! 대단해요 🎊");
+        }
+    }
+
+    // 초기화
+    window.onload = function() {
+        initNavSelects();
+        loadWord();
+        loadGrammar();
+    };
+</script>
+
+</body>
+</html>
